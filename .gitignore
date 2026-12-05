@@ -1,0 +1,8 @@
+
+# Generated DuckDB database
+incubyte.db
+incubyte.db.wal
+
+# Python cache files
+__pycache__/
+*.pyc
