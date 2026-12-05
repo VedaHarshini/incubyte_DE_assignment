@@ -220,6 +220,21 @@ Records with invalid or missing mandatory enrollment dates are excluded from the
 
 The latest-record-wins requirement is documented separately because the supplied data does not provide sufficient information to implement reliable global deduplication.
 
+
+### Latest Record Wins Logic
+
+The pipeline demonstrates how to handle members who move between countries.
+
+- Records are partitioned by Member ID.
+- ROW_NUMBER() ranks records using source_updated_at in descending order.
+- Only the latest record (row number 1) is retained.
+- The latest record is then loaded into the corresponding country target table.
+
+A demonstration is available in `src/latest_record_wins.py`.
+
+**Assumption:** The supplied CSV files do not contain a source profile update timestamp. The demonstration therefore uses sample timestamps. In production, the source system should provide a reliable profile update timestamp to determine the true latest record.
+
+
 ## 8. Data Quality Findings and Design Assumptions
 
 During source-data inspection and transformation, the following issues were identified.

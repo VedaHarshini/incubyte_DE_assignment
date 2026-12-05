@@ -62,6 +62,17 @@ class TestDataPipeline(unittest.TestCase):
         """).fetchone()[0]
 
         self.assertEqual(count, 0)
+    
+
+    def test_latest_record_wins(self):
+        result = self.con.execute("""
+            SELECT country
+            FROM latest_members_demo
+            WHERE member_id = '101'
+        """).fetchone()[0]
+
+        self.assertEqual(result, "USA")
+
 
 
 if __name__ == "__main__":
