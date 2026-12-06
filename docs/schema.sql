@@ -33,10 +33,54 @@ CREATE TABLE IF NOT EXISTS raw_australia (
 
 
 -- ==========================================
--- 2. STAGING LAYER TABLE
--- Standardized structure for all countries
+-- 2. COUNTRY-SPECIFIC STAGING TABLES
+-- Standardized structure for each country
 -- ==========================================
 
+CREATE TABLE IF NOT EXISTS staging_india (
+    member_id VARCHAR,
+    member_name VARCHAR,
+    dob DATE,
+    tier_code VARCHAR,
+    enrollment_date DATE,
+    member_type VARCHAR,
+    flight_date DATE,
+    country VARCHAR,
+    age INTEGER,
+    stale_member BOOLEAN
+);
+
+CREATE TABLE IF NOT EXISTS staging_usa (
+    member_id VARCHAR,
+    member_name VARCHAR,
+    dob DATE,
+    tier_code VARCHAR,
+    enrollment_date DATE,
+    member_type VARCHAR,
+    flight_date DATE,
+    country VARCHAR,
+    age INTEGER,
+    stale_member BOOLEAN
+);
+
+CREATE TABLE IF NOT EXISTS staging_australia (
+    member_id VARCHAR,
+    member_name VARCHAR,
+    dob DATE,
+    tier_code VARCHAR,
+    enrollment_date DATE,
+    member_type VARCHAR,
+    flight_date DATE,
+    country VARCHAR,
+    age INTEGER,
+    stale_member BOOLEAN
+);
+
+
+-- ==========================================
+-- 3. CONSOLIDATED STAGING TABLE
+-- Combines records from all countries
+-- ==========================================
 
 CREATE TABLE IF NOT EXISTS staging_all (
     member_id VARCHAR,
@@ -48,14 +92,12 @@ CREATE TABLE IF NOT EXISTS staging_all (
     flight_date DATE,
     country VARCHAR,
     age INTEGER,
-    stale_member BOOLEAN,
-    source_updated_at TIMESTAMP
+    stale_member BOOLEAN
 );
 
 
-
 -- ==========================================
--- 3. REJECTED RECORDS TABLE
+-- 4. REJECTED RECORDS TABLE
 -- Store records that fail mandatory checks
 -- ==========================================
 
@@ -68,7 +110,7 @@ CREATE TABLE IF NOT EXISTS rejected_members (
 
 
 -- ==========================================
--- 4. COUNTRY-SPECIFIC TARGET TABLES
+-- 5. COUNTRY-SPECIFIC TARGET TABLES
 -- ==========================================
 
 CREATE TABLE IF NOT EXISTS target_india AS
@@ -82,8 +124,8 @@ SELECT * FROM staging_all WHERE 1 = 0;
 
 
 -- ==========================================
--- 5. RAW REDEMPTION JSON TABLE
--- Store the original JSON payload
+-- 6. RAW REDEMPTION JSON TABLE
+-- Stores original JSON payload
 -- ==========================================
 
 CREATE TABLE IF NOT EXISTS raw_redemptions (
@@ -93,7 +135,7 @@ CREATE TABLE IF NOT EXISTS raw_redemptions (
 
 
 -- ==========================================
--- 6. FLATTENED REDEMPTION TRANSACTIONS
+-- 7. FLATTENED REDEMPTION TRANSACTIONS
 -- One row per redemption transaction
 -- ==========================================
 

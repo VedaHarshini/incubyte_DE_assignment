@@ -19,7 +19,7 @@ The pipeline processes these feeds, performs data transformations and validation
 - Derive member age from date of birth.
 - Identify stale members whose last flight was more than 90 days ago.
 - Separate member records into country-specific target tables.
-- Apply the latest-record-wins requirement when a member moves between countries.
+- Demonstrate the latest-record-wins approach when a member moves between countries.
 - Parse and flatten JSON redemption transactions into a queryable table.
 - Join redemption transactions with member profile data.
 - Perform data-quality validations, including mandatory-field checks and key-column uniqueness.
@@ -33,6 +33,7 @@ The pipeline processes these feeds, performs data transformations and validation
 - **Source Formats:** CSV and JSON
 - **Development Environment:** GitHub Codespaces
 - **Version Control:** Git and GitHub
+- **Testing:** Python unittest
 
 ## 4. Project Architecture
 
@@ -82,7 +83,7 @@ The pipeline follows a layered ETL architecture.
 1. **Raw Layer:** Stores original source records with minimal transformation.
 2. **Staging Layer:** Standardizes source columns, parses dates, and derives additional fields.
 3. **Consolidated Staging:** Combines records from all country staging tables into a common structure.
-4. **Target Layer:** Separates member records into country-specific tables.
+4. **Target Layer:** Separates valid member records into country-specific tables.
 5. **Redemption Layer:** Converts nested JSON redemption data into individual transaction records.
 
 ## 5. Project Structure
@@ -102,6 +103,7 @@ incubyte_DE_assignment/
 │   └── processed/
 │
 ├── docs/
+│   └── schema.sql
 │
 ├── src/
 │   ├── inspect_sources.py
@@ -111,12 +113,16 @@ incubyte_DE_assignment/
 │   ├── consolidate_staging.py
 │   ├── create_targets.py
 │   ├── flatten_redemptions.py
-│   └── join_redemptions.py
+│   ├── join_redemptions.py
+│   └── latest_record_wins.py
 │
 ├── tests/
+│   └── test_pipeline.py
 │
-└── incubyte.db
+└── .gitignore
 ```
+
+**Note:** `incubyte.db` is generated when the scripts execute and is excluded from Git using `.gitignore`.
 
 ## 6. Execution Flow
 
@@ -132,6 +138,7 @@ The project is divided into Python scripts, with each script handling a specific
 | `create_targets.py` | Splits valid records into country-specific target tables. |
 | `flatten_redemptions.py` | Parses the JSON feed and creates individual redemption transaction records. |
 | `join_redemptions.py` | Demonstrates joining redemption transactions with member profiles. |
+| `latest_record_wins.py` | Demonstrates latest-record-wins logic using sample member records and timestamps. |
 
 ### Database Tables Created
 
@@ -156,6 +163,12 @@ The project is divided into Python scripts, with each script handling a specific
 
 **Data Quality**
 - `rejected_members`
+
+**Latest Record Wins Demonstration**
+- `member_history_demo`
+- `latest_members_demo`
+- `demo_target_india`
+- `demo_target_usa`
 
 ## 7. Data Transformation Logic
 
@@ -218,22 +231,24 @@ The current prototype creates:
 
 Records with invalid or missing mandatory enrollment dates are excluded from the current target tables.
 
-The latest-record-wins requirement is documented separately because the supplied data does not provide sufficient information to implement reliable global deduplication.
+The latest-record-wins requirement is demonstrated separately because the supplied data does not provide sufficient information to implement reliable global deduplication.
 
+### 7.6 Latest Record Wins Logic
 
-### Latest Record Wins Logic
+The assessment requires the latest member record to determine the country-specific target table when a member moves between countries.
 
-The pipeline demonstrates how to handle members who move between countries.
+The demonstration uses:
 
-- Records are partitioned by Member ID.
-- ROW_NUMBER() ranks records using source_updated_at in descending order.
-- Only the latest record (row number 1) is retained.
-- The latest record is then loaded into the corresponding country target table.
+- `ROW_NUMBER()` with `PARTITION BY member_id`.
+- `ORDER BY source_updated_at DESC` to rank records.
+- Only the latest record (`row_num = 1`) is retained.
+- Separate demonstration target tables are created based on the latest country.
 
 A demonstration is available in `src/latest_record_wins.py`.
 
-**Assumption:** The supplied CSV files do not contain a source profile update timestamp. The demonstration therefore uses sample timestamps. In production, the source system should provide a reliable profile update timestamp to determine the true latest record.
+**Limitation:** The supplied CSV files do not contain a globally unique member identifier or a source profile update timestamp. Therefore, the demonstration uses synthetic member records and timestamps. The latest-record-wins logic is not integrated into the actual country target tables.
 
+**Production requirement:** The source system must provide a confirmed global member identifier and reliable profile update timestamp before this logic can be implemented correctly.
 
 ## 8. Data Quality Findings and Design Assumptions
 
@@ -396,6 +411,10 @@ The rejected member is Jonnathan from the Australia source due to an invalid enr
 
 The redemption-to-profile join returns two transactions, but the member profile fields are NULL because the supplied sample IDs do not match.
 
+The separate latest-record-wins demonstration successfully identifies the latest country for its synthetic sample records.
+
+The automated test suite contains six tests covering raw record counts, staging, rejected records, target counts, and latest-record-wins demonstration logic.
+
 ## 11. Scalability and Production Considerations
 
 The assessment expects the process to support billions of records daily.
@@ -452,6 +471,16 @@ python src/create_targets.py
 python src/flatten_redemptions.py
 
 python src/join_redemptions.py
+
+python src/latest_record_wins.py
+```
+
+### Run Automated Tests
+
+Execute the test suite from the project root directory:
+
+```bash
+python -m unittest discover -s tests -v
 ```
 
 The scripts use the DuckDB database file `incubyte.db` to store the intermediate and final tables.
@@ -459,7 +488,7 @@ The scripts use the DuckDB database file `incubyte.db` to store the intermediate
 ## 13. Future Improvements
 
 - Confirm the globally unique member identifier and source update timestamp.
-- Implement reliable latest-record-wins logic.
+- Integrate reliable latest-record-wins logic into actual country target loading.
 - Align target loading with the rejected-records table.
 - Add automated unit and integration tests.
 - Add transaction-level and profile-level data-quality checks.
